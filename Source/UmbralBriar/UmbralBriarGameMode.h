@@ -6,6 +6,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "UmbralBriarGameMode.generated.h"
 
+class UCharacterClassInfo;
 /**
  *  Simple GameMode for a third person game
  */
@@ -18,6 +19,10 @@ public:
 	
 	/** Constructor */
 	AUmbralBriarGameMode();
+
+public:
+	UPROPERTY(EditDefaultsOnly, Category = "Character Class Defaults")
+	TObjectPtr<UCharacterClassInfo> CharacterClassInfo;
 };
 
 

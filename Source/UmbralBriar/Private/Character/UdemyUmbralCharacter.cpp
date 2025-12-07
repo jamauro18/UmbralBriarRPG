@@ -34,6 +34,7 @@ void AUdemyUmbralCharacter::InitAbilityActorInfo()
 	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
 	check(UmbralPlayerState);
 	UmbralPlayerState->GetAbilitySystemComponent()->InitAbilityActorInfo(UmbralPlayerState, this);
+	Cast<UUmbralAbilitySystemComponent>(UmbralPlayerState->GetAbilitySystemComponent())->AbilityActorInfoSet();
 	AbilitySystemComponent = UmbralPlayerState->GetAbilitySystemComponent();
 	AttributeSet = UmbralPlayerState->GetAttributeSet();
 
@@ -45,7 +46,9 @@ void AUdemyUmbralCharacter::InitAbilityActorInfo()
 		}
 		
 	}
-	
+
+	InitializeDefaultAttributes();
+		
 }
 
 void AUdemyUmbralCharacter::PossessedBy(AController* NewController)
@@ -53,6 +56,7 @@ void AUdemyUmbralCharacter::PossessedBy(AController* NewController)
 	Super::PossessedBy(NewController);
 	//init ability actor info for the Server
 	InitAbilityActorInfo();
+	AddCharacterAbilities();
 	
 }
 
@@ -61,4 +65,12 @@ void AUdemyUmbralCharacter::OnRep_PlayerState()
 	Super::OnRep_PlayerState();
 	InitAbilityActorInfo();
 	
+	
+}
+
+int32 AUdemyUmbralCharacter::GetPlayerLevel()
+{
+	const AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	return UmbralPlayerState->GetPlayerLevel();
 }

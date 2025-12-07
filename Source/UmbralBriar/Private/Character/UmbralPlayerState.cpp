@@ -2,8 +2,16 @@
 
 
 #include "Character/UmbralPlayerState.h"
-#include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
+  #include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
 #include "GameplayAbilitySystem/AttributeSets/BasicAttributeSet.h"
+#include "Net/UnrealNetwork.h"
+
+void AUmbralPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(AUmbralPlayerState, PlayerLevel);
+}
 
 AUmbralPlayerState::AUmbralPlayerState()
 {
@@ -21,4 +29,10 @@ AUmbralPlayerState::AUmbralPlayerState()
 UAbilitySystemComponent* AUmbralPlayerState::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
+}
+
+void AUmbralPlayerState::OnRep_PlayerLevel(int32 OldLevel)
+{
+
+	
 }

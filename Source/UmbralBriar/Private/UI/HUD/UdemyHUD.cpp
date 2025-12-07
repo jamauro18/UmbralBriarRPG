@@ -4,14 +4,16 @@
 #include "UI/HUD/UdemyHUD.h"
 
 #include "Dataflow/DataflowOverlay.h"
+#include "UI/WidgetController/AttributeMenuWidgetContrClass.h"
 #include "UI/WidgetController/OverlayWidgetController.h"
 
 UOverlayWidgetController* AUdemyHUD::GetOverlayWidgetController(const FWidgetControllerParams& WCParams)
 {
-	if (OverlayWidgetController != nullptr)
+	if (OverlayWidgetController == nullptr)
 	{
 		OverlayWidgetController = NewObject<UOverlayWidgetController>(this, OverlayWidgetControllerClass);
 		OverlayWidgetController->SetWidgetControllerParams(WCParams);
+		OverlayWidgetController->BindCallbacksToDependencies();
 
 		return OverlayWidgetController;
 	}
@@ -26,16 +28,40 @@ void AUdemyHUD::InitOverlay(APlayerController* PC, APlayerState* PS, UAbilitySys
 	
 	UUserWidget* Widget = CreateWidget<UUserWidget>(GetWorld(), OverlayWidgetClass);
 	OverlayWidget = Cast<UUdemyUserWidget>(Widget);
-	
-	const FWidgetControllerParams WidgetControllerParams(PC, PS, ASC, AS);
-	UOverlayWidgetController* WidgetController = GetOverlayWidgetController(WidgetControllerParams);
-
-	OverlayWidget->SetWidgetController(OverlayWidgetController);	
-	
-	if (Widget)
+	if (!OverlayWidget)
 	{
-		Widget->AddToViewport();
+		UE_LOG(LogTemp, Error, TEXT("Failed to cast OverlayWidget to UUdemyUserWidget in AUdemyHUD::InitOverlay"));
 	}
+	
+	const FWidgetControllerParams WidgetControllerParams(PC, PS, ASC, AS);	
+	UOverlayWidgetController* WidgetController = GetOverlayWidgetController(WidgetControllerParams);
+	
+	OverlayWidget->SetWidgetController(WidgetController);
+	
+	if (WidgetController)
+	{
+		WidgetController->BroadcastInitialValues();
+	}
+	else
+	{
+		UE_LOG(LogTemp, Error, TEXT("WidgetController is null in AUdemyHUD::InitOverlay"));
+	}
+	
+	Widget->AddToViewport();
+	
+}
+
+UAttributeMenuWidgetContrClass* AUdemyHUD::GetAttributeMenuWidgetController(const FWidgetControllerParams& WCParams)
+{
+	if (AttributeMenuWidgetController == nullptr)
+	{
+		AttributeMenuWidgetController = NewObject<UAttributeMenuWidgetContrClass>(this, AttributeMenuWidgetControllerClass);
+		AttributeMenuWidgetController->SetWidgetControllerParams(WCParams);
+		AttributeMenuWidgetController->BindCallbacksToDependencies();
+
+		return AttributeMenuWidgetController;
+	}
+	return AttributeMenuWidgetController;
 }
 
 

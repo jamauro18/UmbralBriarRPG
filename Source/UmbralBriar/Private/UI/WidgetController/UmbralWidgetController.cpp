@@ -10,3 +10,11 @@ void UUmbralWidgetController::SetWidgetControllerParams(const FWidgetControllerP
 	AbilitySystemComponent = WCParams.AbilitySystemComponent;
 	AttributeSet = WCParams.AttributeSet;
 }
+
+void UUmbralWidgetController::BroadcastInitialValues()
+{
+}
+
+void UUmbralWidgetController::BindCallbacksToDependencies()
+{
+}

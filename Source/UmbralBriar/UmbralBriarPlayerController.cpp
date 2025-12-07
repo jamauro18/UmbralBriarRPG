@@ -2,12 +2,21 @@
 
 
 #include "UmbralBriarPlayerController.h"
+
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "UmbralBriar.h"
+#include "Character/UdemyUmbralEnemy.h"
+#include "Elements/Columns/TypedElementCompatibilityColumns.h"
+#include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
+#include "Input/UmbralInputComponent.h"
 #include "Interaction/EnemyInterface.h"
+#include "GameFramework/Character.h"
+#include "UI/Widget/DamageTextComponent.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 
 void AUmbralBriarPlayerController::PlayerTick(float DeltaTime)
@@ -17,53 +26,79 @@ void AUmbralBriarPlayerController::PlayerTick(float DeltaTime)
 	
 }
 
+void AUmbralBriarPlayerController::ShowDamageNumber_Implementation(float DamageAmount, ACharacter* TargetCharacter)
+{
+	if (IsValid(TargetCharacter) && DamageTextComponentClass)
+	{
+		UDamageTextComponent* DamageText = NewObject<UDamageTextComponent>(TargetCharacter, DamageTextComponentClass);
+		DamageText->RegisterComponent();
+		DamageText->AttachToComponent(TargetCharacter->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		DamageText->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+		DamageText->SetDamageText(DamageAmount);
+	}
+}
+
 void AUmbralBriarPlayerController::CursorTrace()
 {
-	FHitResult CursorHit;
+	
 	GetHitResultUnderCursor(ECC_Visibility, false, CursorHit);
 	
-	if (!CursorHit.bBlockingHit) return;
-
+	if (!CursorHit.bBlockingHit)
+	{
+		if (CurrentMouseCursor != EMouseCursor::Default) CurrentMouseCursor = EMouseCursor::Default;
+		return;
+	}		
+		if (CursorHit.GetActor()->IsA(AUdemyUmbralCharacter_Base::StaticClass()))
+		{
+			if (CurrentMouseCursor != EMouseCursor::Custom) CurrentMouseCursor = EMouseCursor::Custom;
+			
+		}else
+		{
+			if (CurrentMouseCursor != EMouseCursor::Default) CurrentMouseCursor = EMouseCursor::Default;
+		}
 	LastActor = CurrentActor;
 	CurrentActor = CursorHit.GetActor();
-	if (LastActor == nullptr)
+	if (LastActor != CurrentActor)
 	{
-		if (CurrentActor != nullptr)
-		{
-			CurrentActor->HighlightActor();			
-		}
-		else
-		{
-			//both are null - do nothing
-		}
+		if (LastActor) LastActor->UnhighlightActor();		
+		if (CurrentActor) CurrentActor->HighlightActor();
 	}
-	else //last actor is valid
-	{
-		if (CurrentActor == nullptr)
-		{
-			LastActor->UnhighlightActor();
-		}
-		else //current actor is valid
-		{
-			if (LastActor != CurrentActor)
-			{
-				LastActor->UnhighlightActor();
-				CurrentActor->HighlightActor();
-			}
-			else
-			{
-				//both are the same - do nothing
-			}
-		}	
-		
-	}
-		
 	
+	
+}
+
+void AUmbralBriarPlayerController::AbilityInputTagPressed(FGameplayTag InputTag)
+{
+	
+}
+
+void AUmbralBriarPlayerController::AbilityInputTagReleased(FGameplayTag InputTag)
+{
+	if (GetASC()) GetASC()->AbilityInputTagReleased(InputTag);
+	return;
+	
+}
+
+void AUmbralBriarPlayerController::AbilityInputTagHeld(FGameplayTag InputTag)
+{
+	if (GetASC()) GetASC()->AbilityInputTagHeld(InputTag);
+	return;
+	
+}
+
+UUmbralAbilitySystemComponent* AUmbralBriarPlayerController::GetASC()
+{
+	if (UmbralAbilitySystemComponent == nullptr)
+	{
+		UmbralAbilitySystemComponent = Cast<UUmbralAbilitySystemComponent>( UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn<APawn>()));
+	}
+	return UmbralAbilitySystemComponent;
 }
 
 void AUmbralBriarPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	
 
 	// only spawn touch controls on local player controllers
 	if (SVirtualJoystick::ShouldDisplayTouchInterface() && IsLocalPlayerController())
@@ -72,15 +107,9 @@ void AUmbralBriarPlayerController::BeginPlay()
 		MobileControlsWidget = CreateWidget<UUserWidget>(this, MobileControlsWidgetClass);
 
 		if (MobileControlsWidget)
-		{
-			// add the controls to the player screen
-			MobileControlsWidget->AddToPlayerScreen(0);
-
-		} else {
-
-			UE_LOG(LogUmbralBriar, Error, TEXT("Could not spawn mobile controls widget."));
-
-		}
+		{MobileControlsWidget->AddToPlayerScreen(0);
+			
+		} else {UE_LOG(LogUmbralBriar, Error, TEXT("Could not spawn mobile controls widget."));		}
 
 	}
 }
@@ -89,9 +118,18 @@ void AUmbralBriarPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 
+	UUmbralInputComponent* UmbralInputComponent = CastChecked<UUmbralInputComponent>(InputComponent);
+
+	UmbralInputComponent->BindAbilityActions(InputConfig, this,
+		&ThisClass::AbilityInputTagPressed,
+		&ThisClass::AbilityInputTagReleased,
+		&ThisClass::AbilityInputTagHeld);
+	
+
+	
 	// only add IMCs for local player controllers
 	if (IsLocalPlayerController())
-	{
+	{		
 		// Add Input Mapping Contexts
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 		{

@@ -4,11 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "GameplayTagContainer.h"
 #include "UmbralBriarPlayerController.generated.h"
 
+class UUmbralInputConfig;
 class UInputMappingContext;
 class UUserWidget;
 class IEnemyInterface;
+class UUmbralAbilitySystemComponent;
+class UDamageTextComponent;
 
 /**
  *  Basic PlayerController class for a third person game
@@ -21,15 +25,38 @@ class AUmbralBriarPlayerController : public APlayerController
 
 public:
 	virtual void PlayerTick(float DeltaTime) override;
+
+	UFUNCTION(Client, Reliable)
+	void ShowDamageNumber(float DamageAmount, ACharacter* TargetCharacter);
+	
 private:
 	void CursorTrace();
-
+	FHitResult CursorHit;
+	
 	TScriptInterface<IEnemyInterface> LastActor = nullptr;
-	TScriptInterface<IEnemyInterface> CurrentActor = nullptr;	
+	TScriptInterface<IEnemyInterface> CurrentActor = nullptr;
 
+	void AbilityInputTagPressed(FGameplayTag InputTag);
+	void AbilityInputTagReleased(FGameplayTag InputTag);
+	void AbilityInputTagHeld(FGameplayTag InputTag);
+	
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UUmbralInputConfig> InputConfig;
+
+	UPROPERTY()
+	TObjectPtr<UUmbralAbilitySystemComponent> UmbralAbilitySystemComponent;
+
+
+	UUmbralAbilitySystemComponent* GetASC();
+
+
+	UPROPERTY(EditDefaultsOnly)
+	TSubclassOf<UDamageTextComponent> DamageTextComponentClass;
+	
 	
 protected:
-
+	
+	
 	/** Input Mapping Contexts */
 	UPROPERTY(EditAnywhere, Category ="Input|Input Mappings")
 	TArray<UInputMappingContext*> DefaultMappingContexts;

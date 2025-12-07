@@ -22,7 +22,7 @@ public class UmbralBriar : ModuleRules
 			"GameplayAbilities"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] {"GameplayTasks", "GameplayTags", "NavigationSystem" });
+		PrivateDependencyModuleNames.AddRange(new string[] {"GameplayTasks", "GameplayTags", "NavigationSystem", "Niagara" });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"UmbralBriar",

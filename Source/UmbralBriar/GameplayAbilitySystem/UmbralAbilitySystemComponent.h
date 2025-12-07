@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "UmbralAbilitySystemComponent.generated.h"
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FEffectAssetTags, const FGameplayTagContainer& /*AssetTags*/);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class UMBRALBRIAR_API UUmbralAbilitySystemComponent : public UAbilitySystemComponent
@@ -15,6 +16,7 @@ class UMBRALBRIAR_API UUmbralAbilitySystemComponent : public UAbilitySystemCompo
 public:
 	// Sets default values for this component's properties
 	UUmbralAbilitySystemComponent();
+	
 protected:
 	
 	TArray<FGameplayAbilitySpec> LastActivatableAbililities;
@@ -23,10 +25,23 @@ protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
 	
-	void OnRep_ActivateAbilities() override;
+	virtual void OnRep_ActivateAbilities() override;
+
+	UFUNCTION(Client, Reliable)
+	void ClientEffectApplied(UAbilitySystemComponent* AbilitySystemComponent, const FGameplayEffectSpec& EffectSpec, FActiveGameplayEffectHandle ActiveEffectHandle);
 
 public:
 	// Called every frame
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType,
 	                           FActorComponentTickFunction* ThisTickFunction) override;
+
+
+	void AbilityActorInfoSet();
+
+	FEffectAssetTags EffectAssetTags;
+
+	void AddCharacterAbilities(const TArray<TSubclassOf<UGameplayAbility>>& StartupAbilities);
+
+	void AbilityInputTagHeld(const FGameplayTag& InputTag);
+	void AbilityInputTagReleased(const FGameplayTag& InputTag);
 };

@@ -3,6 +3,8 @@
 
 #include "UmbralAbilitySystemComponent.h"
 
+#include "UmbralGameplayTags.h"
+#include "Abilities/UmbralGameplayAbilityBase.h"
 #include "Characters/UmbralCharacterBase.h"
 
 
@@ -58,7 +60,6 @@ void UUmbralAbilitySystemComponent::OnRep_ActivateAbilities()
 		
 }
 
-
 // Called every frame
 void UUmbralAbilitySystemComponent::TickComponent(float DeltaTime, ELevelTick TickType,
                                                   FActorComponentTickFunction* ThisTickFunction)
@@ -68,3 +69,67 @@ void UUmbralAbilitySystemComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	// ...
 }
 
+void UUmbralAbilitySystemComponent::AbilityActorInfoSet()
+{
+	OnGameplayEffectAppliedDelegateToSelf.AddUObject(this, &UUmbralAbilitySystemComponent::ClientEffectApplied);
+
+	//const FUmbralGameplayTags& GameplayTags = FUmbralGameplayTags::Get();
+	//GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, FString::Printf(TEXT("Armor Tag: %s"),	*GameplayTags.Attributes_Secondary_Armor.ToString()));
+}
+
+void UUmbralAbilitySystemComponent::AddCharacterAbilities(const TArray<TSubclassOf<UGameplayAbility>>& StartupAbilities)
+{
+	for (const TSubclassOf<UGameplayAbility>& AbilityClass : StartupAbilities)
+	{
+		
+		
+		FGameplayAbilitySpec AbilitySpec = FGameplayAbilitySpec(AbilityClass, 1);
+		if (const UUmbralGameplayAbilityBase* UmbralAbility = Cast<UUmbralGameplayAbilityBase>(AbilitySpec.Ability))
+		{
+			AbilitySpec.GetDynamicSpecSourceTags().AddTag(UmbralAbility->StartupInputTag);
+			GiveAbility(AbilitySpec);
+		}
+	}
+
+	
+}
+
+void UUmbralAbilitySystemComponent::AbilityInputTagHeld(const FGameplayTag& InputTag)
+{
+	if (!InputTag.IsValid()) return;
+	for (FGameplayAbilitySpec AbilitySpec : GetActivatableAbilities())
+	{
+		if (AbilitySpec.GetDynamicSpecSourceTags().HasTagExact(InputTag))
+		{
+			AbilitySpecInputPressed(AbilitySpec);
+			if (!AbilitySpec.IsActive())
+			{
+				TryActivateAbility(AbilitySpec.Handle);
+			}	
+			
+		}
+	}
+	
+}
+
+void UUmbralAbilitySystemComponent::AbilityInputTagReleased(const FGameplayTag& InputTag)
+{
+	if (!InputTag.IsValid()) return;
+	for (FGameplayAbilitySpec AbilitySpec : GetActivatableAbilities())
+	{
+		if (AbilitySpec.GetDynamicSpecSourceTags().HasTagExact(InputTag))
+		{
+			AbilitySpecInputReleased(AbilitySpec);			
+		}
+	}
+}
+
+void UUmbralAbilitySystemComponent::ClientEffectApplied_Implementation(UAbilitySystemComponent* AbilitySystemComponent,
+                                                  const FGameplayEffectSpec& EffectSpec, FActiveGameplayEffectHandle ActiveEffectHandle)
+{
+	//GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Red, FString::Printf(TEXT("Effect Applied: %s"), *EffectSpec.Def->GetName()));
+	FGameplayTagContainer TagContainer;
+	EffectSpec.GetAllAssetTags(TagContainer);
+	EffectAssetTags.Broadcast(TagContainer);	
+	
+}

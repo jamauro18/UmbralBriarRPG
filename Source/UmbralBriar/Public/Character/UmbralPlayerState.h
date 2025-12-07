@@ -19,15 +19,26 @@ class UMBRALBRIAR_API AUmbralPlayerState : public APlayerState, public IAbilityS
 	GENERATED_BODY()
 	
 public:
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	
 	AUmbralPlayerState();
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	UAttributeSet* GetAttributeSet() const { return AttributeSet; }
+
+	int32 GetPlayerLevel() const { return PlayerLevel; }
 	
 protected:
-	UPROPERTY()
+	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 	
 	UPROPERTY()
 	TObjectPtr<UAttributeSet> AttributeSet;
+
+private:
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_PlayerLevel)
+	int32 PlayerLevel = 1;
+	
+	UFUNCTION()
+	void OnRep_PlayerLevel(int32 OldLevel);
 };
