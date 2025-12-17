@@ -4,13 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "Character/UdemyUmbralCharacter_Base.h"
+#include "Interaction/PlayerInterface.h"
 #include "UdemyUmbralCharacter.generated.h"
 
 /**
  * 
  */
 UCLASS()
-class UMBRALBRIAR_API AUdemyUmbralCharacter : public AUdemyUmbralCharacter_Base
+class UMBRALBRIAR_API AUdemyUmbralCharacter : public AUdemyUmbralCharacter_Base, public IPlayerInterface
 {
 	GENERATED_BODY()
 
@@ -24,9 +25,21 @@ public:
 	virtual void OnRep_PlayerState() override;
 
 	/** Combat Interface*/
-	virtual int32 GetPlayerLevel() override;	
+	virtual int32 GetPlayerLevel_Implementation() override;	
 	/** End Combat Interface*/
 
+	/** Player Interface*/
+	virtual void AddToXP_Implementation(int32 InXP) override;
+	virtual void LevelUp_Implementation() override;
+	virtual int32 GetXP_Implementation() const override;
+	virtual int32 FindLevelForXP_Implementation(int32 InXP) const override;
+	virtual int32 GetAttributePointsAward_Implementation(int32 Level) const override;
+	virtual int32 GetSpellPointsAward_Implementation(int32 Level) const override;
+	virtual void AddToAttributePoints_Implementation(int32 InAttributePoints) override;
+	virtual void AddToSpellPoints_Implementation(int32 InSpellPoints) override;
+	virtual void AddToPlayerLevel_Implementation(int32 InPlayerLevel) override;
+	
+	/** End Player Interface*/
 
 private:
 	virtual void InitAbilityActorInfo() override;

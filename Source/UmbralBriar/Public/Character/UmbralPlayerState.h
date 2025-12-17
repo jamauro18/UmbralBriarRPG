@@ -9,7 +9,10 @@
 
 
 class UAbilitySystemGlobalStrings;
+class ULevelUpInfo;
 class UAttributeSet;
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerStatChange, int32 /*Stat Value*/);
 /**
  * 
  */
@@ -26,7 +29,23 @@ public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	UAttributeSet* GetAttributeSet() const { return AttributeSet; }
 
-	int32 GetPlayerLevel() const { return PlayerLevel; }
+	UPROPERTY(EditDefaultsOnly)
+	TObjectPtr<ULevelUpInfo> LevelUpInfo;
+
+	
+	FOnPlayerStatChange OnXPChangedDelegate;
+	FOnPlayerStatChange OnLevelChangedDelegate;
+
+	
+	FORCEINLINE int32 GetPlayerLevel() const { return PlayerLevel; }
+
+	FORCEINLINE int32 GetXP() const { return XP; }
+
+	void SetLevel(int32 InLevel);
+	void SetXP(int32 InXP);
+
+	void AddToLevel(int32 InLevel);
+	void AddToXP(int32 InXP);
 	
 protected:
 	UPROPERTY(VisibleAnywhere)
@@ -35,10 +54,20 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UAttributeSet> AttributeSet;
 
+	
+
 private:
 	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_PlayerLevel)
 	int32 PlayerLevel = 1;
+	UPROPERTY(VisibleAnywhere, ReplicatedUsing = OnRep_XP)
+	int32 XP = 0;
 	
 	UFUNCTION()
 	void OnRep_PlayerLevel(int32 OldLevel);
+
+	UFUNCTION()
+	void OnRep_XP(int32 OldXP);
+	
+
+	
 };

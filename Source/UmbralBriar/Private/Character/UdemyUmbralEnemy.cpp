@@ -8,6 +8,9 @@
 #include "GameplayAbilitySystem/AttributeSets/BasicAttributeSet.h"
 #include "UmbralGameplayTags.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "AI/UmbralAIController.h"
+#include "BehaviorTree/BehaviorTree.h"
+#include "BehaviorTree/BlackboardComponent.h"
 #include "UI/Widget/UdemyUserWidget.h"
 
 AUdemyUmbralEnemy::AUdemyUmbralEnemy()
@@ -31,13 +34,33 @@ AUdemyUmbralEnemy::AUdemyUmbralEnemy()
 	
 }
 
+void AUdemyUmbralEnemy::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	if (!HasAuthority()) return;
+	UmbralAIController = Cast<AUmbralAIController>(NewController);
+
+	UmbralAIController->GetBlackboardComponent()->InitializeBlackboard(*BehaviorTree->BlackboardAsset);
+	UmbralAIController->RunBehaviorTree(BehaviorTree);
+
+	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("HitReacting"), false);
+	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("RangedAttacker"), bRanged);
+	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("Boss"), bBoss);
+	
+}
+
 
 void AUdemyUmbralEnemy::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed;
 	InitAbilityActorInfo();
-	UUmbralAbilitySystemLibrary::GiveStartupAbilities(this, AbilitySystemComponent);
+	if (HasAuthority())
+	{
+		UUmbralAbilitySystemLibrary::GiveStartupAbilities(this, AbilitySystemComponent, CharacterClass);
+		
+	}
 	
 	
 	if(UUdemyUserWidget* UmbralUserWidget = Cast<UUdemyUserWidget>(EnemyDisplayBar->GetUserWidgetObject()))
@@ -76,9 +99,15 @@ void AUdemyUmbralEnemy::BeginPlay()
 
 void AUdemyUmbralEnemy::HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
 {
+		
 	bHitReacting = NewCount > 0;
 	
 	GetCharacterMovement()->MaxWalkSpeed = bHitReacting ? 100.f : BaseWalkSpeed;
+
+	if (HasAuthority())
+	{
+		UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("HitReacting"), bHitReacting);
+	}
 	
 
 }
@@ -87,6 +116,10 @@ void AUdemyUmbralEnemy::DeathTagChanged(const FGameplayTag CallbackTag, int32 Ne
 {
 	bDead = NewCount > 0;
 	GetCharacterMovement()->MaxWalkSpeed = bDead ? 0.f : BaseWalkSpeed;
+	if (HasAuthority())
+	{
+		UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("Dead"), bDead);
+	}
 }
 
 
@@ -96,7 +129,11 @@ void AUdemyUmbralEnemy::InitAbilityActorInfo()
 	
 		AbilitySystemComponent->InitAbilityActorInfo(this, this);	
 		Cast<UUmbralAbilitySystemComponent>(AbilitySystemComponent)->AbilityActorInfoSet();
-		InitializeDefaultAttributes();			
+		if(HasAuthority())
+		{
+			InitializeDefaultAttributes();	
+		}
+				
 	
 }
 
@@ -128,7 +165,20 @@ void AUdemyUmbralEnemy::UnhighlightActor()
 
 void AUdemyUmbralEnemy::Die()
 {
+	
 	SetLifeSpan(LifeSpan);
+	if (UmbralAIController)	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("Dead"), true);
 	Super::Die();
 }
+
+void AUdemyUmbralEnemy::SetCombatTarget_Implementation(AActor* InCombatTarget)
+{
+	CombatTarget = InCombatTarget;
+}
+
+AActor* AUdemyUmbralEnemy::GetCombatTarget_Implementation() const
+{
+	return CombatTarget;;
+}
+
 

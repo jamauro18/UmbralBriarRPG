@@ -6,11 +6,12 @@
 #include "Character/UdemyUmbralCharacter_Base.h"
 #include "Interaction/EnemyInterface.h"
 #include "UI/WidgetController/OverlayWidgetController.h"
-#include "GameplayAbilitySystem/Data/CharacterClassInfo.h"
 #include "UdemyUmbralEnemy.generated.h"
 
 class UWidgetComponent;
 class UAnimMontage;
+class UBehaviorTree;
+class AUmbralAIController;
 #define CUSTOM_DEPTH_RED 250
 /**
  * 
@@ -20,7 +21,9 @@ class UMBRALBRIAR_API AUdemyUmbralEnemy : public AUdemyUmbralCharacter_Base, pub
 {
 	GENERATED_BODY()
 public:
-	AUdemyUmbralEnemy();	
+	AUdemyUmbralEnemy();
+
+	virtual void PossessedBy(AController* NewController) override;
 
 	/**Enemy Interface*/
 	virtual void HighlightActor() override;
@@ -28,8 +31,10 @@ public:
 	/**End Enemy Interface*/
 
 	/** Combat Interface*/
-	FORCEINLINE virtual int32 GetPlayerLevel() override { return EnemyLevel; }	
+	FORCEINLINE virtual int32 GetPlayerLevel_Implementation() override { return EnemyLevel; }	
 	virtual void Die() override;
+	virtual void SetCombatTarget_Implementation(AActor* InCombatTarget) override;
+	virtual AActor* GetCombatTarget_Implementation() const override;
 	/** End Combat Interface*/
 
 	UPROPERTY(BlueprintAssignable)
@@ -48,13 +53,19 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Combat")
 	bool bDead = false;
 	
-	UPROPERTY(BlueprintReadOnly, Category="Combat")
-	float BaseWalkSpeed = 300.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Combat")
+	float BaseWalkSpeed = 400.f;
+
+	UPROPERTY(Editanywhere,BlueprintReadOnly,Category ="Combat")
+	bool bRanged = false;
+	UPROPERTY(Editanywhere,BlueprintReadOnly,Category ="Combat")
+	bool bBoss = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Combat")
 	float LifeSpan = 5.f;
 
-
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Combat")
+	TObjectPtr<AActor> CombatTarget;
 	
 protected:
 	virtual void BeginPlay() override;
@@ -65,13 +76,15 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly , Category= "Character Class Defaults")
 	int32 EnemyLevel = 1;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly , Category= "Character Class Defaults")
-	ECharacterClass CharacterClass = ECharacterClass::Boar;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UWidgetComponent> EnemyDisplayBar;
 
+	UPROPERTY(EditAnywhere, Category="AI")
+	TObjectPtr<UBehaviorTree> BehaviorTree;
+
+	UPROPERTY()
+	TObjectPtr<AUmbralAIController> UmbralAIController;
 	
 
 	

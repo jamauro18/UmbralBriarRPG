@@ -92,6 +92,9 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Meta Attributes")
 	FGameplayAttributeData IncomingDamage;
 	ATTRIBUTE_ACCESSORS(UBasicAttributeSet,IncomingDamage);
+	UPROPERTY(BlueprintReadOnly, Category = "Meta Attributes")
+	FGameplayAttributeData IncomingXP;
+	ATTRIBUTE_ACCESSORS(UBasicAttributeSet,IncomingXP);
 
 	
 
@@ -187,6 +190,45 @@ public:
 	FGameplayAttributeData MaxHealth;
 	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, MaxHealth);
 
+	/*
+	* Resistances
+	*/
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_FireResistance)
+	FGameplayAttributeData FireResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, FireResistance);	
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_FrostResistance)
+	FGameplayAttributeData FrostResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, FrostResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_HolyResistance)
+	FGameplayAttributeData HolyResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, HolyResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_ShadowResistance)
+	FGameplayAttributeData ShadowResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, ShadowResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_NatureResistance)
+	FGameplayAttributeData NatureResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, NatureResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_EtherResistance)
+	FGameplayAttributeData EtherResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, EtherResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_BluntResistance)
+	FGameplayAttributeData BluntResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, BluntResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_PierceResistance)
+	FGameplayAttributeData PierceResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, PierceResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_SlashResistance)
+	FGameplayAttributeData SlashResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, SlashResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_BleedResistance)
+	FGameplayAttributeData BleedResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, BleedResistance);
+	UPROPERTY(BlueprintReadOnly, Category = "Resistances", ReplicatedUsing=OnRep_PoisonResistance)
+	FGameplayAttributeData PoisonResistance;
+	ATTRIBUTE_ACCESSORS_BASIC(UBasicAttributeSet, PoisonResistance);
+
+
+	
 public:
 	UFUNCTION()
 	void OnRep_Health(const FGameplayAttributeData& OldValue) const
@@ -304,6 +346,65 @@ public:
 	{
 		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,HitChance,OldValue);		
 	}
+	/*
+	* Resistances
+	*/
+	
+	UFUNCTION()
+	void OnRep_FireResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,FireResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_FrostResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,FrostResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_HolyResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,HolyResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_ShadowResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,ShadowResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_NatureResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,NatureResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_EtherResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,EtherResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_BluntResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,BluntResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_PierceResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,PierceResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_SlashResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,SlashResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_BleedResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,BleedResistance,OldValue);		
+	}
+	UFUNCTION()
+	void OnRep_PoisonResistance(const FGameplayAttributeData& OldValue) const
+	{
+		GAMEPLAYATTRIBUTE_REPNOTIFY(UBasicAttributeSet,PoisonResistance,OldValue);		
+	}
 
 	
 		
@@ -317,5 +418,7 @@ public:
 private:
 	void SetEffectProperties(const FGameplayEffectModCallbackData& Data, FEffectProperties& OutEffectProperties) const;
 
-	void ShowFloatingText(const FEffectProperties& Props, float Damage) const;
+	void ShowFloatingText(const FEffectProperties& Props, float Damage, bool bBlockedHit, bool bCriticalHit) const;
+
+	void SendXPEvent(const FEffectProperties& Props);
 };

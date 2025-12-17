@@ -11,7 +11,6 @@
 #include "Blueprint/UserWidget.h"
 #include "UmbralBriar.h"
 #include "Character/UdemyUmbralEnemy.h"
-#include "Elements/Columns/TypedElementCompatibilityColumns.h"
 #include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
 #include "Input/UmbralInputComponent.h"
 #include "Interaction/EnemyInterface.h"
@@ -26,15 +25,16 @@ void AUmbralBriarPlayerController::PlayerTick(float DeltaTime)
 	
 }
 
-void AUmbralBriarPlayerController::ShowDamageNumber_Implementation(float DamageAmount, ACharacter* TargetCharacter)
+void AUmbralBriarPlayerController::ShowDamageNumber_Implementation(float DamageAmount, ACharacter* TargetCharacter, bool bBlockedHit, bool bCriticalHit)
 {
-	if (IsValid(TargetCharacter) && DamageTextComponentClass)
+	if (IsValid(TargetCharacter) && DamageTextComponentClass && IsLocalController())
 	{
 		UDamageTextComponent* DamageText = NewObject<UDamageTextComponent>(TargetCharacter, DamageTextComponentClass);
 		DamageText->RegisterComponent();
 		DamageText->AttachToComponent(TargetCharacter->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
 		DamageText->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-		DamageText->SetDamageText(DamageAmount);
+		
+		DamageText->SetDamageText(DamageAmount,bBlockedHit,bCriticalHit);
 	}
 }
 
@@ -42,6 +42,7 @@ void AUmbralBriarPlayerController::CursorTrace()
 {
 	
 	GetHitResultUnderCursor(ECC_Visibility, false, CursorHit);
+	
 	
 	if (!CursorHit.bBlockingHit)
 	{

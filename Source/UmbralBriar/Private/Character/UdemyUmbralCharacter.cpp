@@ -6,6 +6,7 @@
 #include "Character/UmbralPlayerState.h"
 #include "UmbralBriarCharacter.h"
 #include "UmbralBriarPlayerController.h"
+#include "GameplayAbilitySystem/Data/LevelUpInfo.h"
 #include "UI/HUD/UdemyHUD.h"
 
 AUdemyUmbralCharacter::AUdemyUmbralCharacter()
@@ -20,7 +21,8 @@ AUdemyUmbralCharacter::AUdemyUmbralCharacter()
 	// Configure character movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 500.0f, 0.0f);
-	
+
+	CharacterClass = ECharacterClass::Elementalist;
 }
 
 void AUdemyUmbralCharacter::SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent)
@@ -58,6 +60,7 @@ void AUdemyUmbralCharacter::PossessedBy(AController* NewController)
 	InitAbilityActorInfo();
 	AddCharacterAbilities();
 	
+	
 }
 
 void AUdemyUmbralCharacter::OnRep_PlayerState()
@@ -68,9 +71,70 @@ void AUdemyUmbralCharacter::OnRep_PlayerState()
 	
 }
 
-int32 AUdemyUmbralCharacter::GetPlayerLevel()
+int32 AUdemyUmbralCharacter::GetPlayerLevel_Implementation()
 {
 	const AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
 	check(UmbralPlayerState);
 	return UmbralPlayerState->GetPlayerLevel();
+}
+
+void AUdemyUmbralCharacter::AddToXP_Implementation(int32 InXP)
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	return UmbralPlayerState->AddToXP(InXP);
+}
+
+void AUdemyUmbralCharacter::LevelUp_Implementation()
+{
+	
+}
+
+int32 AUdemyUmbralCharacter::GetXP_Implementation() const
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	return UmbralPlayerState->GetXP();
+}
+
+int32 AUdemyUmbralCharacter::FindLevelForXP_Implementation(int32 InXP) const
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	return UmbralPlayerState->LevelUpInfo->FindLevelForXP(InXP);
+}
+
+int32 AUdemyUmbralCharacter::GetAttributePointsAward_Implementation(int32 Level) const
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	return UmbralPlayerState->LevelUpInfo->LevelUpInfo[Level].AttributePointAward;
+}
+
+int32 AUdemyUmbralCharacter::GetSpellPointsAward_Implementation(int32 Level) const
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	return UmbralPlayerState->LevelUpInfo->LevelUpInfo[Level].SpellPointAward;
+}
+
+void AUdemyUmbralCharacter::AddToAttributePoints_Implementation(int32 InAttributePoints)
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	//TODO:: Add Attribute Points to Player State
+}
+
+void AUdemyUmbralCharacter::AddToSpellPoints_Implementation(int32 InSpellPoints)
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	//TODO:: Add Spell Points to Player State
+}
+
+void AUdemyUmbralCharacter::AddToPlayerLevel_Implementation(int32 InPlayerLevel)
+{
+	AUmbralPlayerState* UmbralPlayerState = GetPlayerState<AUmbralPlayerState>();
+	check(UmbralPlayerState);
+	UmbralPlayerState->AddToLevel(InPlayerLevel);
 }

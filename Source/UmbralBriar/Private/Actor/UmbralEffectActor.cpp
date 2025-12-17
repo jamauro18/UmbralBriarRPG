@@ -26,6 +26,8 @@ void AUmbralEffectActor::BeginPlay()
 void AUmbralEffectActor::ApplyGameplayEffectToTarget(AActor* TargetActor,
 	TSubclassOf<UGameplayEffect> GameplayEffectClass)
 {
+	if (TargetActor->ActorHasTag(FName("Enemy")) && !bApplyEffectsToEnemies) return;
+	
 	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
 
 	if (TargetASC == nullptr) return;
@@ -43,12 +45,19 @@ void AUmbralEffectActor::ApplyGameplayEffectToTarget(AActor* TargetActor,
 	{
 		ActiveEffectHandles.Add(ActiveEffectHandle, TargetASC);
 	}
+
+	if (bDestroyOnEffectApplication && !bIsInfinite)
+	{
+		Destroy();
+	}
 	
 	
 }
 
 void AUmbralEffectActor::OnOverlap(AActor* TargetActor)
 {
+	if (TargetActor->ActorHasTag(FName("Enemy")) && !bApplyEffectsToEnemies) return;
+	
 	if (InstantEffectApplicationPolicy == EEffectApplicationPolicy::ApplyOnOverlap)
 	{
 		ApplyGameplayEffectToTarget(TargetActor, InstantGameplayEffectClass);
@@ -66,6 +75,8 @@ void AUmbralEffectActor::OnOverlap(AActor* TargetActor)
 
 void AUmbralEffectActor::OnEndOverlap(AActor* TargetActor)
 {
+	if (TargetActor->ActorHasTag(FName("Enemy")) && !bApplyEffectsToEnemies) return;
+	
 	if (InstantEffectApplicationPolicy == EEffectApplicationPolicy::ApplyOnEndOverlap)
 	{
 		ApplyGameplayEffectToTarget(TargetActor, InstantGameplayEffectClass);

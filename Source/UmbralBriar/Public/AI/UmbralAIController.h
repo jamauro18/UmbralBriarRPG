@@ -21,7 +21,7 @@ public:
 	AUmbralAIController();
 
 protected:
-
+	
 	
 	UPROPERTY()
 	TObjectPtr<UBehaviorTreeComponent> BehaviorTreeComponent;

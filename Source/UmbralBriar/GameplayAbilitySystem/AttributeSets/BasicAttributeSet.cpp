@@ -6,12 +6,17 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "GameplayEffectExtension.h"
 #include "UmbralBriarPlayerController.h"
+#include "UmbralEnemyUdemy.h"
 #include "GameFramework/Character.h"
 #include "Net/UnrealNetwork.h"
 #include "UmbralGameplayTags.h"
-#include "GameFramework/GameSession.h"
+#include "UmbralLogChannels.h"
+#include "Character/UdemyUmbralEnemy.h"
+#include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
+#include "GameplayAbilitySystem/UmbralAbilitySystemLibrary.h"
 #include "Interaction/CombatInterface.h"
-#include "Kismet/GameplayStatics.h"
+#include "Interaction/PlayerInterface.h"
+
 
 UBasicAttributeSet::UBasicAttributeSet()
 {
@@ -32,6 +37,7 @@ UBasicAttributeSet::UBasicAttributeSet()
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_Armor, GetArmorAttribute);	
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_MagicResistance, GetMagicResistanceAttribute);
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_Block, GetBlockAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_CritResistance, GetCritResistanceAttribute);
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_Dodge, GetDodgeAttribute);
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_HealthRegen, GetHealthRegenAttribute);	
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_ManaRegen, GetManaRegenAttribute);	
@@ -41,7 +47,20 @@ UBasicAttributeSet::UBasicAttributeSet()
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_ArmorPen, GetArmorPenetrationAttribute);
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_MagicPen, GetMagicPenetrationAttribute);	
 	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_MaxHealth, GetMaxHealthAttribute);	
-	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_MaxMana, GetMaxEnergyAttribute);			
+	TagsToAttributes.Add(GameplayTags.Attributes_Secondary_MaxMana, GetMaxEnergyAttribute);
+
+	//Resistance Attributes
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Magic_Fire,GetFireResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Magic_Frost,GetFrostResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Magic_Holy,GetHolyResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Magic_Shadow,GetShadowResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Magic_Nature,GetNatureResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Magic_Ether,GetEtherResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Physical_Blunt,GetBluntResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Physical_Pierce,GetPierceResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Physical_Slash,GetSlashResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Physical_Bleed,GetBleedResistanceAttribute);
+	TagsToAttributes.Add(GameplayTags.Attributes_Resistance_Physical_Poison,GetPoisonResistanceAttribute);
 }
 
 void UBasicAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -75,6 +94,19 @@ void UBasicAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, HitChance, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, MaxEnergy, COND_None, REPNOTIFY_Always);
+
+	//Resistances
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, FireResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, FrostResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, HolyResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, ShadowResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, NatureResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, EtherResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, BluntResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, PierceResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, SlashResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, BleedResistance, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UBasicAttributeSet, PoisonResistance, COND_None, REPNOTIFY_Always);
 	
 }
 
@@ -130,13 +162,15 @@ void UBasicAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallb
 	Super::PostGameplayEffectExecute(Data);
 	FEffectProperties Props;
 	SetEffectProperties(Data, Props);
+
+
 	
 	//Clamp Attributes
 	if (Data.EvaluatedData.Attribute == GetHealthAttribute())
 	{		
 		//Clamp Health
 		SetHealth(GetHealth());
-		//UE_LOG(LogTemp, Log, TEXT("Changed Health on: %s, Health:%f"),*Props.TargetAvatarActor->GetName(), GetHealth());
+		
 	}
 	if (Data.EvaluatedData.Attribute == GetEnergyAttribute())
 	{
@@ -151,10 +185,10 @@ void UBasicAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallb
 		{
 			const float NewHealth = GetHealth() - LocalIncomingDamage;
 			SetHealth(FMath::Clamp(NewHealth, 0.0f, GetMaxHealth()));
-
+			
 			const bool bFatal = NewHealth <= 0.f;
 			if (bFatal)
-			{
+			{				
 				FGameplayTagContainer DeathTagContainer;
 				DeathTagContainer.AddTag(FUmbralGameplayTags::Get().Effects_Death);
 				Props.TargetASC->TryActivateAbilitiesByTag(DeathTagContainer);
@@ -164,29 +198,102 @@ void UBasicAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallb
 				{
 					//CombatInterface->Die();
 				}
+				SendXPEvent(Props);
 				
 			}
 			else
 			{
-				FGameplayTagContainer TagContainer;
-				TagContainer.AddTag(FUmbralGameplayTags::Get().Effects_HitReact);
-				Props.TargetASC->TryActivateAbilitiesByTag(TagContainer);				
+				if (AUdemyUmbralEnemy* EnemyCharacter = Cast<AUdemyUmbralEnemy>(Props.TargetAvatarActor))
+				{
+					if (!EnemyCharacter->bBoss)
+					{
+						FGameplayTagContainer TagContainer;
+						TagContainer.AddTag(FUmbralGameplayTags::Get().Effects_HitReact);
+						Props.TargetASC->TryActivateAbilitiesByTag(TagContainer);
+					}
+					else
+					{						
+						FGameplayTagContainer TagContainer;
+						TagContainer.AddTag(FUmbralGameplayTags::Get().Effects_TakeDamage);
+						Props.TargetASC->TryActivateAbilitiesByTag(TagContainer);						
+					}
+				}				
+				else
+				{
+					FGameplayTagContainer TagContainer;
+					TagContainer.AddTag(FUmbralGameplayTags::Get().Effects_HitReact);
+					Props.TargetASC->TryActivateAbilitiesByTag(TagContainer);
+				}
+								
 			}
 
-			ShowFloatingText(Props,LocalIncomingDamage);
 			
+			const bool bBlock = UUmbralAbilitySystemLibrary::IsBlockedHit(Props.EffectContextHandle);
+			const bool bCrit = UUmbralAbilitySystemLibrary::IsCriticalHit(Props.EffectContextHandle);
+			
+			ShowFloatingText(Props,LocalIncomingDamage,bBlock,bCrit);			
 		}			
-	}	
+	}
+	if (Data.EvaluatedData.Attribute == GetIncomingXPAttribute())
+	{
+		const float LocalIncomingXP = GetIncomingXP();
+		SetIncomingXP(0.f);
+		//TODO:: Check if we should level up
+		//Source Character is the owner, since GA_ListenForEvents applies GE_EventBasedEffect, adding to Incoming XP
+		if (Props.SourceCharacter->Implements<UPlayerInterface>() && Props.SourceCharacter->Implements<UCombatInterface>())
+		{
+			const int32 CurrentLevel = ICombatInterface::Execute_GetPlayerLevel(Props.SourceCharacter);
+			const int32 CurrentXP = IPlayerInterface::Execute_GetXP(Props.SourceCharacter);
+			const int32 NewLevel = IPlayerInterface::Execute_FindLevelForXP(Props.SourceCharacter, CurrentXP+LocalIncomingXP);
+			const int32 NumLevelUps = NewLevel - CurrentLevel;
+			if (NumLevelUps > 0)
+			{	
+				const int32 AttributePointsAward = IPlayerInterface::Execute_GetAttributePointsAward(Props.SourceCharacter, NewLevel);
+				const int32 SpellPointsAward = IPlayerInterface::Execute_GetSpellPointsAward(Props.SourceCharacter, NewLevel);
+				IPlayerInterface::Execute_AddToPlayerLevel(Props.SourceCharacter,NumLevelUps);
+				IPlayerInterface::Execute_AddToAttributePoints(Props.SourceCharacter, AttributePointsAward);
+				IPlayerInterface::Execute_AddToSpellPoints(Props.SourceCharacter, SpellPointsAward);
+				SetHealth(GetMaxHealth());
+				SetEnergy(GetMaxEnergy());				
+				
+				IPlayerInterface::Execute_LevelUp(Props.SourceCharacter);
+			}
+			IPlayerInterface::Execute_AddToXP(Props.SourceCharacter, LocalIncomingXP);
+		}
+		
+	}
 }
 
-void UBasicAttributeSet::ShowFloatingText(const FEffectProperties& Props, float Damage) const
+void UBasicAttributeSet::ShowFloatingText(const FEffectProperties& Props, float Damage,bool bBlockedHit, bool bCriticalHit) const
 {
 	if (Props.SourceCharacter != Props.TargetCharacter)
 	{
-		if (AUmbralBriarPlayerController* PC = Cast<AUmbralBriarPlayerController>( UGameplayStatics::GetPlayerController(Props.SourceCharacter, 0)))
+		if (AUmbralBriarPlayerController* PC = Cast<AUmbralBriarPlayerController>(Props.SourceCharacter->Controller))
 		{
-			PC->ShowDamageNumber(Damage, Props.TargetCharacter);					
+			PC->ShowDamageNumber(Damage, Props.TargetCharacter, bBlockedHit,bCriticalHit);
+			return;
 		}
+		if (AUmbralBriarPlayerController* PC = Cast<AUmbralBriarPlayerController>(Props.TargetCharacter->Controller))
+		{
+			PC->ShowDamageNumber(Damage, Props.TargetCharacter, bBlockedHit,bCriticalHit);				
+		}
+		
+	}
+}
+
+void UBasicAttributeSet::SendXPEvent(const FEffectProperties& Props)
+{
+	if (Props.TargetCharacter->Implements<UCombatInterface>())
+	{	
+		const int32 TargetLevel = ICombatInterface::Execute_GetPlayerLevel(Props.TargetCharacter);
+		const ECharacterClass TargetClass = ICombatInterface::Execute_GetCharacterClass(Props.TargetCharacter);
+		const int32 XPReward = UUmbralAbilitySystemLibrary::GetXPRewardForClassAndLevel(Props.TargetCharacter,TargetClass,TargetLevel);
+
+		const FUmbralGameplayTags& GameplayTags = FUmbralGameplayTags::Get();
+		FGameplayEventData Payload;
+		Payload.EventTag = GameplayTags.Attributes_Meta_IncomingXP;
+		Payload.EventMagnitude = XPReward;
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Props.SourceCharacter,GameplayTags.Attributes_Meta_IncomingXP, Payload);		
 	}
 }
 
