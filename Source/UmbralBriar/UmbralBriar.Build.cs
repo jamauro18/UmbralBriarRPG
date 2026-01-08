@@ -19,10 +19,11 @@ public class UmbralBriar : ModuleRules
 			"GameplayStateTreeModule",
 			"UMG",
 			"Slate", 
-			"GameplayAbilities"
+			"GameplayAbilities", 
+			"Niagara",
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] {"GameplayTasks", "GameplayTags", "NavigationSystem", "Niagara" });
+		PrivateDependencyModuleNames.AddRange(new string[] {"GameplayTasks", "GameplayTags", "NavigationSystem" });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"UmbralBriar",

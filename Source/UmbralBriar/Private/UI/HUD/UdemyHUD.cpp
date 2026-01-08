@@ -6,6 +6,7 @@
 #include "Dataflow/DataflowOverlay.h"
 #include "UI/WidgetController/AttributeMenuWidgetContrClass.h"
 #include "UI/WidgetController/OverlayWidgetController.h"
+#include "UI/WidgetController/SpellMenuWidgetController.h"
 
 UOverlayWidgetController* AUdemyHUD::GetOverlayWidgetController(const FWidgetControllerParams& WCParams)
 {
@@ -62,6 +63,19 @@ UAttributeMenuWidgetContrClass* AUdemyHUD::GetAttributeMenuWidgetController(cons
 		return AttributeMenuWidgetController;
 	}
 	return AttributeMenuWidgetController;
+}
+
+USpellMenuWidgetController* AUdemyHUD::GetSpellMenuWidgetController(const FWidgetControllerParams& WCParams)
+{
+	if (SpellMenuWidgetController == nullptr)
+	{
+		SpellMenuWidgetController = NewObject<USpellMenuWidgetController>(this, SpellMenuWidgetControllerClass);
+		SpellMenuWidgetController->SetWidgetControllerParams(WCParams);
+		SpellMenuWidgetController->BindCallbacksToDependencies();
+
+		return SpellMenuWidgetController;
+	}
+	return SpellMenuWidgetController;
 }
 
 

@@ -10,6 +10,7 @@
 class UAttributeMenuWidgetContrClass;
 class UAttributeSet;
 class UAbilitySystemComponent;
+class USpellMenuWidgetController;
 class UOverlayWidgetController;
 struct FWidgetControllerParams;
 /**
@@ -26,10 +27,12 @@ public:
 	
 
 	UOverlayWidgetController* GetOverlayWidgetController(const FWidgetControllerParams& WCParams);
+	UAttributeMenuWidgetContrClass* GetAttributeMenuWidgetController(const FWidgetControllerParams& WCParams);
+	USpellMenuWidgetController* GetSpellMenuWidgetController(const FWidgetControllerParams& WCParams);
 
 	void InitOverlay(APlayerController* PC, APlayerState* PS, UAbilitySystemComponent* ASC, UAttributeSet* AS);
 
-	UAttributeMenuWidgetContrClass* GetAttributeMenuWidgetController(const FWidgetControllerParams& WCParams);
+	
 
 	
 	
@@ -53,6 +56,13 @@ private:
 	
 	UPROPERTY(EditAnywhere)
 	TSubclassOf<UAttributeMenuWidgetContrClass> AttributeMenuWidgetControllerClass;
+
+	UPROPERTY()
+	TObjectPtr<USpellMenuWidgetController> SpellMenuWidgetController;
+	
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<USpellMenuWidgetController> SpellMenuWidgetControllerClass;
+	
 
 	
 	

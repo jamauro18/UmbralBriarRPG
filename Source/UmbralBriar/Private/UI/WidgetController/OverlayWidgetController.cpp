@@ -3,6 +3,7 @@
 
 #include "UI/WidgetController/OverlayWidgetController.h"
 
+#include "UmbralGameplayTags.h"
 #include "Character/UmbralPlayerState.h"
 #include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
 #include "GameplayAbilitySystem/AttributeSets/BasicAttributeSet.h"
@@ -12,63 +13,60 @@
 
 void UOverlayWidgetController::BroadcastInitialValues()
 {
-	const UBasicAttributeSet* UmbralAttributeSet = CastChecked<UBasicAttributeSet>(AttributeSet);
-	
-	OnHealthChanged.Broadcast(UmbralAttributeSet->GetHealth());
-	OnMaxHealthChanged.Broadcast(UmbralAttributeSet->GetMaxHealth());
-	OnEnergyChanged.Broadcast(UmbralAttributeSet->GetEnergy());
-	OnMaxEnergyChanged.Broadcast(UmbralAttributeSet->GetMaxEnergy());
+	OnHealthChanged.Broadcast(GetUmbralAS()->GetHealth());
+	OnMaxHealthChanged.Broadcast(GetUmbralAS()->GetMaxHealth());
+	OnEnergyChanged.Broadcast(GetUmbralAS()->GetEnergy());
+	OnMaxEnergyChanged.Broadcast(GetUmbralAS()->GetMaxEnergy());
 }
 
 void UOverlayWidgetController::BindCallbacksToDependencies()
 {
 
-	AUmbralPlayerState* UmbralPlayerState = CastChecked<AUmbralPlayerState>(PlayerState);
-	UmbralPlayerState->OnXPChangedDelegate.AddUObject(this, &UOverlayWidgetController::OnXPChanged);
+	GetUmbralPS()->OnXPChangedDelegate.AddUObject(this, &UOverlayWidgetController::OnXPChanged);
+	GetUmbralPS()->OnLevelChangedDelegate.AddLambda([this](int32 NewLevel)
+			{
+				OnPlayerLevelChangedDelegate.Broadcast(NewLevel);
+			});
 
-	
-	const UBasicAttributeSet* UmbralAttributeSet = CastChecked<UBasicAttributeSet>(AttributeSet);
-	
-	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UmbralAttributeSet->GetHealthAttribute()).AddLambda(
+		
+	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(GetUmbralAS()->GetHealthAttribute()).AddLambda(
 			[this](const FOnAttributeChangeData& Data)
 			{
 				OnHealthChanged.Broadcast(Data.NewValue);
 			}
 		);
-	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UmbralAttributeSet->GetMaxHealthAttribute()).AddLambda(
+	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(GetUmbralAS()->GetMaxHealthAttribute()).AddLambda(
 			[this](const FOnAttributeChangeData& Data)
 			{
 				OnMaxHealthChanged.Broadcast(Data.NewValue);
 			}
 		);
-	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UmbralAttributeSet->GetEnergyAttribute()).AddLambda(
+	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(GetUmbralAS()->GetEnergyAttribute()).AddLambda(
 			[this](const FOnAttributeChangeData& Data)
 			{
 				OnEnergyChanged.Broadcast(Data.NewValue);
 			}
 		);
-	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(UmbralAttributeSet->GetMaxEnergyAttribute()).AddLambda(
+	AbilitySystemComponent->GetGameplayAttributeValueChangeDelegate(GetUmbralAS()->GetMaxEnergyAttribute()).AddLambda(
 			[this](const FOnAttributeChangeData& Data)
 			{
 				OnMaxEnergyChanged.Broadcast(Data.NewValue);
 			}
 		);
 	
-	
-
-	if (UUmbralAbilitySystemComponent* UmbralASC= Cast<UUmbralAbilitySystemComponent>(AbilitySystemComponent))
+	if (GetUmbralASC())
 	{
-		if (UmbralASC->bStartupAbilitiesGiven)
+		if (GetUmbralASC()->bStartupAbilitiesGiven)
 		{
-			OnInitializeStartupAbilities(UmbralASC);
+			BroadcastAbilityInfo();
 		}
 		else
 		{
-			UmbralASC->AbilitiesGivenDelegate.AddUObject(this,&UOverlayWidgetController::OnInitializeStartupAbilities);
+			GetUmbralASC()->AbilitiesGivenDelegate.AddUObject(this,&UOverlayWidgetController::BroadcastAbilityInfo);
 		}
 		
 		
-		UmbralASC->EffectAssetTags.AddLambda(
+		GetUmbralASC()->EffectAssetTags.AddLambda(
 		[this](const FGameplayTagContainer& AssetTags)
 		{
 			for (const FGameplayTag& Tag : AssetTags)
@@ -85,35 +83,47 @@ void UOverlayWidgetController::BindCallbacksToDependencies()
 			
 		}
 		);
-		
-	}
-	
-	
-
-	
-	
-}
-
-void UOverlayWidgetController::OnInitializeStartupAbilities(UUmbralAbilitySystemComponent* UmbralAbilitySystemComponent)
-{
-	//TODO Get Information about all given abilities, look up their ability info, and broadcast it to widgets.
-	if (!UmbralAbilitySystemComponent->bStartupAbilitiesGiven) return;
-	
-	FForEachAbility BroadcastDelegate;
-	BroadcastDelegate.BindLambda([this, UmbralAbilitySystemComponent](const FGameplayAbilitySpec& AbilitySpec)
+		GetUmbralASC()->OnAbilityEquipped.AddLambda(
+	[this](
+		const FGameplayTag& AbilityTag,
+		const FGameplayTag& OldInputTag,
+		const FGameplayTag& NewInputTag)
 	{
-		//TODO: Need a way to figure out the ability tag for a given ability spec.
-		FUmbralAbilityInfo Info = AbilityInfo->FindAbilityInfoForTag(UmbralAbilitySystemComponent->GetAbilityTagFromSpec(AbilitySpec));
-		Info.InputTag = UmbralAbilitySystemComponent->GetInputTagFromSpec(AbilitySpec);
-		AbilityInfoDelegate.Broadcast(Info);
+		// If the old Input Tag is valid, i.e. the ability had one assigned/was already equipped,
+		// broadcast Ability Data with an invalid Ability Tag to clear the Equipped Spell Globe
+		// widget corresponding to the old Input Tag.
+		if (OldInputTag.IsValid())
+		{
+			FUmbralAbilityInfo OldAbilityData;
+			OldAbilityData.AbilityTag = FGameplayTag();
+			OldAbilityData.InputTag = OldInputTag;
+
+			AbilityInfoDelegate.Broadcast(OldAbilityData);
+		}
+
+		// Broadcast the new Ability Data corresponding to the equipped ability.
+		FUmbralAbilityInfo NewAbilityData =
+			AbilityInfo->FindAbilityInfoForTag(AbilityTag);
+
+		NewAbilityData.InputTag = NewInputTag;
+		NewAbilityData.StatusTag = FUmbralGameplayTags::Get().Abilities_Status_Equipped;
+
+		const FGameplayAbilitySpec* AbilitySpec =GetUmbralASC()->GetSpecFromAbilityTag(AbilityTag);
+
+		NewAbilityData.Level = AbilitySpec->Level;
+
+		AbilityInfoDelegate.Broadcast(NewAbilityData);
+		
 	});
-	UmbralAbilitySystemComponent->ForEachAbility(BroadcastDelegate);
+		
+	}	
+	
 }
 
-void UOverlayWidgetController::OnXPChanged(int32 NewXP) const
+
+void UOverlayWidgetController::OnXPChanged(int32 NewXP)
 {
-	const AUmbralPlayerState* UmbralPlayerState = CastChecked<AUmbralPlayerState>(PlayerState);
-	const ULevelUpInfo* LevelUpInfo = UmbralPlayerState->LevelUpInfo;
+	const ULevelUpInfo* LevelUpInfo = GetUmbralPS()->LevelUpInfo;
 	checkf(LevelUpInfo, TEXT("Unable to find LevelUpInfo, please fill out Umbral Player State Blueprint with Data Asset"));
 	const int32 Level = LevelUpInfo->FindLevelForXP(NewXP);
 	const int32 MaxLevel = LevelUpInfo->LevelUpInfo.Num();

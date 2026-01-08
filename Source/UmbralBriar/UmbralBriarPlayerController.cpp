@@ -10,7 +10,10 @@
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "UmbralBriar.h"
+#include "UmbralGameplayTags.h"
+#include "Actor/MagicCircle.h"
 #include "Character/UdemyUmbralEnemy.h"
+#include "Components/DecalComponent.h"
 #include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
 #include "Input/UmbralInputComponent.h"
 #include "Interaction/EnemyInterface.h"
@@ -22,7 +25,23 @@ void AUmbralBriarPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 	CursorTrace();
+	UpdateMagicCircleLocation();	
 	
+}
+
+void AUmbralBriarPlayerController::ShowMagicCircle(UMaterialInterface* DecalMaterial)
+{
+	FVector MagicCircleLoc = CursorHit.ImpactPoint;
+	if (!IsValid(MagicCircle)) MagicCircle = GetWorld()->SpawnActor<AMagicCircle>(MagicCircleClass, MagicCircleLoc, FRotator::ZeroRotator);
+	if (DecalMaterial)
+	{
+		MagicCircle->MagicCircleDecal->SetMaterial(0,DecalMaterial);
+	}
+}
+
+void AUmbralBriarPlayerController::HideMagicCircle()
+{
+	if (IsValid(MagicCircle)) MagicCircle->Destroy();
 }
 
 void AUmbralBriarPlayerController::ShowDamageNumber_Implementation(float DamageAmount, ACharacter* TargetCharacter, bool bBlockedHit, bool bCriticalHit)
@@ -40,7 +59,14 @@ void AUmbralBriarPlayerController::ShowDamageNumber_Implementation(float DamageA
 
 void AUmbralBriarPlayerController::CursorTrace()
 {
-	
+	if (GetASC() && GetASC()->HasMatchingGameplayTag(FUmbralGameplayTags::Get().Player_Block_CursorTrace))
+	{
+		if (LastActor) LastActor->UnhighlightActor();
+		LastActor = nullptr;
+		if (CurrentActor) CurrentActor->UnhighlightActor();
+		CurrentActor = nullptr;
+		return;
+	}
 	GetHitResultUnderCursor(ECC_Visibility, false, CursorHit);
 	
 	
@@ -70,18 +96,25 @@ void AUmbralBriarPlayerController::CursorTrace()
 
 void AUmbralBriarPlayerController::AbilityInputTagPressed(FGameplayTag InputTag)
 {
+	if (GetASC() && GetASC()->HasMatchingGameplayTag(FUmbralGameplayTags::Get().Player_Block_InputPressed)) return;
 	
+	if (InputTag.MatchesTag(FUmbralGameplayTags::Get().InputTag_LMB))
+	{
+		bTargeting = CurrentActor ? true: false;
+	}
+	if (GetASC()) GetASC()->AbilityInputTagPressed(InputTag);
 }
 
 void AUmbralBriarPlayerController::AbilityInputTagReleased(FGameplayTag InputTag)
 {
-	if (GetASC()) GetASC()->AbilityInputTagReleased(InputTag);
-	return;
+	if (GetASC() && GetASC()->HasMatchingGameplayTag(FUmbralGameplayTags::Get().Player_Block_InputReleased)) return;
+	if (GetASC()) GetASC()->AbilityInputTagReleased(InputTag);	return;
 	
 }
 
 void AUmbralBriarPlayerController::AbilityInputTagHeld(FGameplayTag InputTag)
 {
+	if (GetASC() && GetASC()->HasMatchingGameplayTag(FUmbralGameplayTags::Get().Player_Block_InputHeld)) return;
 	if (GetASC()) GetASC()->AbilityInputTagHeld(InputTag);
 	return;
 	
@@ -94,6 +127,11 @@ UUmbralAbilitySystemComponent* AUmbralBriarPlayerController::GetASC()
 		UmbralAbilitySystemComponent = Cast<UUmbralAbilitySystemComponent>( UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn<APawn>()));
 	}
 	return UmbralAbilitySystemComponent;
+}
+
+void AUmbralBriarPlayerController::UpdateMagicCircleLocation()
+{
+	if (IsValid(MagicCircle)) MagicCircle->SetActorLocation(CursorHit.ImpactPoint);
 }
 
 void AUmbralBriarPlayerController::BeginPlay()

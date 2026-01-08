@@ -11,6 +11,7 @@
 #include "Interaction/CombatInterface.h"
 #include "UdemyUmbralCharacter_Base.generated.h"
 
+class UDebuffNiagaraComponent;
 class UAbilitySystemGlobalStrings;
 class UAttributeSet;
 class UGameplayEffect;
@@ -24,6 +25,7 @@ class UMBRALBRIAR_API AUdemyUmbralCharacter_Base : public ACharacter, public IAb
 public:
 	
 	AUdemyUmbralCharacter_Base();
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	UAttributeSet* GetAttributeSet() const { return AttributeSet; }
 
@@ -35,8 +37,12 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	virtual void Die() override;
+	UFUNCTION(BlueprintCallable)
+	virtual void Dying() override;
 	virtual FVector GetCombatSocketLocation_Implementation(const FGameplayTag& MontageTag) override;
 	virtual bool IsDead_Implementation() const override;
+	virtual bool IsDying_Implementation() const override;
+	virtual FOnDeathSignature& GetOnTargetDeathDelegate() override;
 	virtual AActor* GetAvatar_Implementation() override;
 	virtual TArray<FTaggedMontage> GetAttackMontages_Implementation() override;
 
@@ -52,14 +58,38 @@ public:
 	virtual void ChangeMinionCount_Implementation(int32 Amount) override;
 
 	virtual ECharacterClass GetCharacterClass_Implementation() override;
+
+	virtual FOnASCRegistered GetOnASCRegisteredDelegate() override;
+
+	virtual FOnDeath GetOnDeathDelegate() override;
+
+	
+
+	virtual USkeletalMeshComponent* GetWeapon_Implementation() override;
 	
 	/** End Combat Interface */
+
+	FOnASCRegistered OnASCRegistered;
+	FOnDeath OnDeath;
+	FOnDeathSignature OnDeathDelegate;
+	
 	
 	UFUNCTION(NetMulticast, Reliable)
 	virtual void MulticastHandleDeath();
+	UFUNCTION(NetMulticast, Reliable)
+	virtual void MulticastHandleDying();
+	
+	
 
 	UPROPERTY(EditAnywhere, Category ="Combat")
 	TArray<FTaggedMontage> AttackMontages;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Stunned, BlueprintReadOnly)
+	bool bIsStunned = false;
+
+	UFUNCTION()
+	virtual void OnRep_Stunned();
+	
 
 protected:
 	
@@ -100,7 +130,11 @@ protected:
 	FName MouthSocket;
 
 	bool bDead = false;
-	
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Combat")
+	float BaseWalkSpeed = 600.f;
+
+	virtual void StunTagChanged(const FGameplayTag CallbackTag, int32 NewCount);
 
 	UPROPERTY()
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
@@ -168,20 +202,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly , Category= "Character Class Defaults")
 	ECharacterClass CharacterClass = ECharacterClass::Boar;
 
-	/*
-	UFUNCTION(BlueprintCallable, Category = "AbilitySystem")
-	TArray<FGameplayAbilitySpecHandle> GrantAbilities(TArray<TSubclassOf<UGameplayAbility>> AbilitiesToGrant);
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDebuffNiagaraComponent> BurnDebuffComponent;
+
 	
-	UFUNCTION(BlueprintCallable, Category = "AbilitySystem")
-	void RemoveAbilities(TArray<FGameplayAbilitySpecHandle> AbilityHandlesToRemove);
-
-	UFUNCTION(BlueprintCallable, Category = "AbilitySystem")
-	void SendAbilitiesChangedEvent();
-
-	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "AbilitySystem")
-	void ServerSendGameplayEventToSelf(FGameplayEventData EventData);
-	*/
-
 	
 private:
 

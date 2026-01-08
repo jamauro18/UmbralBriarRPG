@@ -7,10 +7,10 @@
 #include "GameplayAbilitySystem/UmbralAbilitySystemLibrary.h"
 #include "GameplayAbilitySystem/AttributeSets/BasicAttributeSet.h"
 #include "UmbralGameplayTags.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "AI/UmbralAIController.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "UI/Widget/UdemyUserWidget.h"
 
 AUdemyUmbralEnemy::AUdemyUmbralEnemy()
@@ -30,6 +30,8 @@ AUdemyUmbralEnemy::AUdemyUmbralEnemy()
 	//EnemyDisplayBar->SetWidgetSpace(EWidgetSpace::World);
 	//EnemyDisplayBar->SetDrawSize(FVector2D(200.f, 40.f));
 	EnemyDisplayBar->SetPivot(FVector2D(0.5f, 0.f));
+
+	BaseWalkSpeed = 500.f;
 	
 	
 }
@@ -47,6 +49,7 @@ void AUdemyUmbralEnemy::PossessedBy(AController* NewController)
 	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("HitReacting"), false);
 	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("RangedAttacker"), bRanged);
 	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("Boss"), bBoss);
+	UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("Stunned"), false);
 	
 }
 
@@ -96,15 +99,23 @@ void AUdemyUmbralEnemy::BeginPlay()
 		OnMaxHealthChanged.Broadcast(BasicAS->GetMaxHealth());
 	}	
 }
+void AUdemyUmbralEnemy::StunTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
+{
+	Super::StunTagChanged(CallbackTag, NewCount);
+	if (UmbralAIController && UmbralAIController->GetBlackboardComponent())
+	{
+		UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("Stunned"), bIsStunned);
+	}
+}
 
 void AUdemyUmbralEnemy::HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
 {
-		
+	if (bIsStunned) return;
 	bHitReacting = NewCount > 0;
 	
 	GetCharacterMovement()->MaxWalkSpeed = bHitReacting ? 100.f : BaseWalkSpeed;
 
-	if (HasAuthority())
+	if (UmbralAIController && UmbralAIController->GetBlackboardComponent())
 	{
 		UmbralAIController->GetBlackboardComponent()->SetValueAsBool(FName("HitReacting"), bHitReacting);
 	}
@@ -129,10 +140,13 @@ void AUdemyUmbralEnemy::InitAbilityActorInfo()
 	
 		AbilitySystemComponent->InitAbilityActorInfo(this, this);	
 		Cast<UUmbralAbilitySystemComponent>(AbilitySystemComponent)->AbilityActorInfoSet();
+		AbilitySystemComponent->RegisterGameplayTagEvent(FUmbralGameplayTags::Get().Debuff_Stunned, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &AUdemyUmbralEnemy::StunTagChanged);
 		if(HasAuthority())
 		{
 			InitializeDefaultAttributes();	
 		}
+		OnASCRegistered.Broadcast(AbilitySystemComponent);
+		
 				
 	
 }
@@ -141,6 +155,8 @@ void AUdemyUmbralEnemy::InitializeDefaultAttributes() const
 {
 	UUmbralAbilitySystemLibrary::InitializeDefaultAttributes(this, CharacterClass, EnemyLevel, AbilitySystemComponent);
 }
+
+
 
 void AUdemyUmbralEnemy::HighlightActor()
 {

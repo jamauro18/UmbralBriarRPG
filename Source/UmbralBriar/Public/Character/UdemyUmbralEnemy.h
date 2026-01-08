@@ -52,9 +52,6 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category="Combat")
 	bool bDead = false;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Combat")
-	float BaseWalkSpeed = 400.f;
 
 	UPROPERTY(Editanywhere,BlueprintReadOnly,Category ="Combat")
 	bool bRanged = false;
@@ -73,6 +70,8 @@ protected:
 	virtual void InitAbilityActorInfo() override;
 
 	virtual void InitializeDefaultAttributes()const override;
+
+	virtual void StunTagChanged(const FGameplayTag CallbackTag, int32 NewCount) override;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly , Category= "Character Class Defaults")
 	int32 EnemyLevel = 1;

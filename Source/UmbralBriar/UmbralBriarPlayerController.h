@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "UmbralBriarPlayerController.generated.h"
 
+class AMagicCircle;
 class UUmbralInputConfig;
 class UInputMappingContext;
 class UUserWidget;
@@ -28,10 +29,17 @@ public:
 
 	UFUNCTION(Client, Reliable)
 	void ShowDamageNumber(float DamageAmount, ACharacter* TargetCharacter, bool bBlockedHit, bool bCriticalHit);
+	UFUNCTION(BlueprintCallable, Category = "MagicCircle")
+	void ShowMagicCircle(UMaterialInterface* DecalMaterial = nullptr);
+	UFUNCTION(BlueprintCallable, Category = "MagicCircle")
+	void HideMagicCircle();
+
 	
 private:
 	void CursorTrace();
 	FHitResult CursorHit;
+
+	bool bTargeting = false;
 	
 	TScriptInterface<IEnemyInterface> LastActor = nullptr;
 	TScriptInterface<IEnemyInterface> CurrentActor = nullptr;
@@ -53,6 +61,14 @@ private:
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UDamageTextComponent> DamageTextComponentClass;
 	
+
+	UPROPERTY(EditDefaultsOnly)
+	TSubclassOf<AMagicCircle> MagicCircleClass;
+
+	UPROPERTY()
+	TObjectPtr<AMagicCircle> MagicCircle;
+
+	void UpdateMagicCircleLocation();
 	
 protected:
 	

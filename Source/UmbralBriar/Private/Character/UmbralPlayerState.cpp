@@ -12,6 +12,8 @@ void AUmbralPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 
 	DOREPLIFETIME(AUmbralPlayerState, PlayerLevel);
 	DOREPLIFETIME(AUmbralPlayerState, XP);
+	DOREPLIFETIME(AUmbralPlayerState, SkillPoints);
+	DOREPLIFETIME(AUmbralPlayerState, AttributePoints);
 }
 
 AUmbralPlayerState::AUmbralPlayerState()
@@ -56,6 +58,18 @@ void AUmbralPlayerState::AddToXP(int32 InXP)
 	OnXPChangedDelegate.Broadcast(XP);
 }
 
+void AUmbralPlayerState::AddToAttributePoints(int32 InAttributePoints)
+{
+	AttributePoints+= InAttributePoints;
+	OnAttributePointsChangedDelegate.Broadcast(AttributePoints);
+}
+
+void AUmbralPlayerState::AddToSkillPoints(int32 InSkillPoints)
+{
+	SkillPoints+= InSkillPoints;
+	OnSkillPointsChangedDelegate.Broadcast(SkillPoints);
+}
+
 void AUmbralPlayerState::OnRep_PlayerLevel(int32 OldLevel)
 {
 	OnLevelChangedDelegate.Broadcast(PlayerLevel);
@@ -64,4 +78,14 @@ void AUmbralPlayerState::OnRep_PlayerLevel(int32 OldLevel)
 void AUmbralPlayerState::OnRep_XP(int32 OldXP)
 {
 	OnXPChangedDelegate.Broadcast(XP);
+}
+
+void AUmbralPlayerState::OnRep_SkillPoints(int32 OldSkillPoints)
+{
+	OnSkillPointsChangedDelegate.Broadcast(SkillPoints);
+}
+
+void AUmbralPlayerState::OnRep_AttributePoints(int32 OldAttributePoints)
+{
+	OnAttributePointsChangedDelegate.Broadcast(AttributePoints);
 }

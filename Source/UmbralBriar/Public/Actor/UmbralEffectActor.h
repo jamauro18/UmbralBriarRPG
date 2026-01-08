@@ -4,11 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "GameplayEffectTypes.h"
+#include "UmbralAbilityTypes.h"
 #include "GameFramework/Actor.h"
 #include "UmbralEffectActor.generated.h"
 
 class UAbilitySystemComponent;
 class UGameplayEffect;
+class UNiagaraSystem;
+class USphereComponent;
 
 UENUM(BlueprintType)
 enum class EEffectApplicationPolicy : uint8
@@ -33,6 +36,9 @@ class UMBRALBRIAR_API AUmbralEffectActor : public AActor
 public:	
 	AUmbralEffectActor();
 
+	UPROPERTY(BlueprintReadWrite, meta =(ExposeOnSpawn = true))
+	FGameplayEffectSpecHandle DamageEffectSpecHandle;
+
 
 protected:
 	virtual void BeginPlay() override;
@@ -44,8 +50,7 @@ protected:
 	void OnOverlap(AActor* TargetActor);
 	
 	UFUNCTION(BlueprintCallable)
-	void OnEndOverlap(AActor* TargetActor);
-	
+	void OnEndOverlap(AActor* TargetActor);	
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Applied Effects")
 	bool bDestroyOnEffectApplication = false;
@@ -78,12 +83,30 @@ protected:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Applied Effects")
 	float ActorLevel =  1.f;
-	
 
-	
+	void OnHit();
+
 private:
+	UPROPERTY(EditDefaultsOnly)
+	float LifeSpan = 0.f;
+	
+	bool bHit=false;
 
-public:	
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<USoundBase> LoopingSound;
+
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UNiagaraSystem> ImpactEffect;
+	
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<USoundBase> ImpactSound;
+
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> LoopingSoundComponent;
+
+public:
+	UPROPERTY(BlueprintReadWrite, meta =(ExposeOnSpawn = true))
+	FDamageEffectParams DamageEffectParams;
 	
 
 };

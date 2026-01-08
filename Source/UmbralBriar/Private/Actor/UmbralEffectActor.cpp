@@ -5,8 +5,10 @@
 
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
-#include "AbilitySystemInterface.h"
-#include "GameplayAbilitySystem/UmbralAbilitySystemComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "Components/AudioComponent.h"
+#include "GameplayAbilitySystem/UmbralAbilitySystemLibrary.h"
+#include "Kismet/GameplayStatics.h"
 
 // Sets default values
 AUmbralEffectActor::AUmbralEffectActor()
@@ -20,7 +22,17 @@ AUmbralEffectActor::AUmbralEffectActor()
 void AUmbralEffectActor::BeginPlay()
 {
 	Super::BeginPlay();
+			
+	SetLifeSpan(LifeSpan);
+	LoopingSoundComponent = UGameplayStatics::SpawnSoundAttached(LoopingSound,GetRootComponent());
 	
+}
+
+void AUmbralEffectActor::OnHit()
+{
+	UGameplayStatics::PlaySoundAtLocation(this, ImpactSound, GetActorLocation(), FRotator::ZeroRotator);	
+	UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactEffect, GetActorLocation());
+	//LoopingSoundComponent->Stop();
 }
 
 void AUmbralEffectActor::ApplyGameplayEffectToTarget(AActor* TargetActor,
@@ -29,28 +41,29 @@ void AUmbralEffectActor::ApplyGameplayEffectToTarget(AActor* TargetActor,
 	if (TargetActor->ActorHasTag(FName("Enemy")) && !bApplyEffectsToEnemies) return;
 	
 	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
+	DamageEffectParams.TargetAbilitySystemComponent = TargetASC;
 
 	if (TargetASC == nullptr) return;
 
 	check(GameplayEffectClass);
-	FGameplayEffectContextHandle EffectContextHandle =TargetASC->MakeEffectContext();
+	FGameplayEffectContextHandle EffectContextHandle = TargetASC->MakeEffectContext();
 	EffectContextHandle.AddSourceObject(this);
 	const FGameplayEffectSpecHandle EffectSpecHandle = TargetASC->MakeOutgoingSpec(GameplayEffectClass, ActorLevel, EffectContextHandle);
 	FActiveGameplayEffectHandle ActiveEffectHandle = TargetASC->ApplyGameplayEffectSpecToSelf(*EffectSpecHandle.Data.Get());
-
-	const bool bIsInfinte = EffectSpecHandle.Data.Get()->Def.Get()->DurationPolicy == EGameplayEffectDurationType::Infinite;
-
+	
+	
 	const bool bIsInfinite =  EffectSpecHandle.Data.Get()->Def.Get()->DurationPolicy == EGameplayEffectDurationType::Infinite;
 	if (bIsInfinite && InfiniteEffectRemovalPolicy == EEffectRemovalPolicy::RemoveOnEndOverlap)
 	{
 		ActiveEffectHandles.Add(ActiveEffectHandle, TargetASC);
+		UUmbralAbilitySystemLibrary::ApplyDamageEffect(DamageEffectParams);
+		
 	}
-
+	
 	if (bDestroyOnEffectApplication && !bIsInfinite)
 	{
 		Destroy();
-	}
-	
+	} 
 	
 }
 
@@ -69,6 +82,7 @@ void AUmbralEffectActor::OnOverlap(AActor* TargetActor)
 	if (InfiniteEffectApplicationPolicy == EEffectApplicationPolicy::ApplyOnOverlap)
 	{
 		ApplyGameplayEffectToTarget(TargetActor, InfiniteGameplayEffectClass);
+		
 	}
 	
 }
@@ -91,13 +105,15 @@ void AUmbralEffectActor::OnEndOverlap(AActor* TargetActor)
 	}
 	if (InfiniteEffectRemovalPolicy == EEffectRemovalPolicy::RemoveOnEndOverlap)
 	{
+				
 		UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
 		if (!IsValid(TargetASC)) return;
+		
 
 		TArray<FActiveGameplayEffectHandle> HandlesToRemove;
 		for (TTuple<FActiveGameplayEffectHandle, UAbilitySystemComponent*> HandlePair : ActiveEffectHandles)
 		{
-			if (TargetASC == HandlePair.Value)
+			if (TargetASC == HandlePair.Value) 
 			{
 				TargetASC->RemoveActiveGameplayEffect(HandlePair.Key, 1);
 				HandlesToRemove.Add(HandlePair.Key);
@@ -107,6 +123,7 @@ void AUmbralEffectActor::OnEndOverlap(AActor* TargetActor)
 		{
 			ActiveEffectHandles.FindAndRemoveChecked(Handle);
 		}
+		 
 	}
 }
 

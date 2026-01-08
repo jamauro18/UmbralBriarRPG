@@ -3,16 +3,22 @@
 
 #include "Character/UdemyUmbralCharacter_Base.h"
 #include "AbilitySystemComponent.h"
-#include "DiffUtils.h"
 #include "UmbralGameplayTags.h"
+#include "Abilities/Debuff/DebuffNiagaraComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Net/UnrealNetwork.h"
 
 // Sets default values
 AUdemyUmbralCharacter_Base::AUdemyUmbralCharacter_Base()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
+	BurnDebuffComponent = CreateDefaultSubobject<UDebuffNiagaraComponent>(FName("BurnDebuffComponent"));
+	BurnDebuffComponent->SetupAttachment(GetRootComponent());
+	BurnDebuffComponent->DebuffTag = FUmbralGameplayTags::Get().Debuff_Burn;
 
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
@@ -64,6 +70,12 @@ AUdemyUmbralCharacter_Base::AUdemyUmbralCharacter_Base()
 
 	
 
+}
+
+void AUdemyUmbralCharacter_Base::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AUdemyUmbralCharacter_Base, bIsStunned);
 }
 
 UAbilitySystemComponent* AUdemyUmbralCharacter_Base::GetAbilitySystemComponent() const
@@ -131,19 +143,52 @@ ECharacterClass AUdemyUmbralCharacter_Base::GetCharacterClass_Implementation()
 	return CharacterClass;
 }
 
+FOnASCRegistered AUdemyUmbralCharacter_Base::GetOnASCRegisteredDelegate()
+{
+	return OnASCRegistered;
+}
+
+FOnDeath AUdemyUmbralCharacter_Base::GetOnDeathDelegate()
+{
+	return OnDeath;
+}
+
+USkeletalMeshComponent* AUdemyUmbralCharacter_Base::GetWeapon_Implementation()
+{
+	return Weapon;
+}
+
+void AUdemyUmbralCharacter_Base::MulticastHandleDying_Implementation()
+{
+	if (DeathSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this,DeathSound,GetActorLocation(),GetActorRotation());
+	}
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+	GetMesh()->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	bDead = true;
+	OnDeathDelegate.Broadcast(this);
+}
+
 void AUdemyUmbralCharacter_Base::Die()
 {
 	Weapon->DetachFromComponent(FDetachmentTransformRules(EDetachmentRule::KeepWorld, true));
 	MulticastHandleDeath();
 }
 
+void AUdemyUmbralCharacter_Base::Dying()
+{
+	MulticastHandleDying();
+}
+
 void AUdemyUmbralCharacter_Base::MulticastHandleDeath_Implementation()
 {
+	/*
 	if (DeathSound)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this,DeathSound,GetActorLocation(),GetActorRotation());
-	}
-	
+	} 
+	 */	
 	Weapon->SetSimulatePhysics(true);
 	Weapon->SetEnableGravity(true);
 	Weapon->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
@@ -156,12 +201,25 @@ void AUdemyUmbralCharacter_Base::MulticastHandleDeath_Implementation()
 	Box->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Box->SetGenerateOverlapEvents(false);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_EngineTraceChannel1, ECR_Ignore);
-
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Dissolve();
-	bDead = true;
+	BurnDebuffComponent->Deactivate();
+	OnDeathDelegate.Broadcast(this);
+	//bDead = true;
 }
 
+
+void AUdemyUmbralCharacter_Base::StunTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
+{
+	if (bIsStunned) return;
+	bIsStunned = NewCount > 0;	
+	GetCharacterMovement()->MaxWalkSpeed = bIsStunned ? 100.f : BaseWalkSpeed;
+}
+
+void AUdemyUmbralCharacter_Base::OnRep_Stunned()
+{
+	
+}
 
 void AUdemyUmbralCharacter_Base::BeginPlay()
 {
@@ -199,6 +257,16 @@ bool AUdemyUmbralCharacter_Base::IsDead_Implementation() const
 	return bDead;
 }
 
+bool AUdemyUmbralCharacter_Base::IsDying_Implementation() const
+{
+	return bDead;
+}
+
+FOnDeathSignature& AUdemyUmbralCharacter_Base::GetOnTargetDeathDelegate()
+{
+	return OnDeathDelegate;
+}
+
 AActor* AUdemyUmbralCharacter_Base::GetAvatar_Implementation()
 {
 	return this;
@@ -231,7 +299,7 @@ void AUdemyUmbralCharacter_Base::InitializeDefaultAttributes() const
 
 void AUdemyUmbralCharacter_Base::AddCharacterAbilities()
 {
-	if (!HasAuthority() || !IsValid(AbilitySystemComponent)) return;
+	if (!IsValid(AbilitySystemComponent)) return;
 	UUmbralAbilitySystemComponent* UmbralASC = CastChecked<UUmbralAbilitySystemComponent>(AbilitySystemComponent);
 
 	UmbralASC->AddCharacterAbilities(StartingAbilities);
@@ -292,7 +360,7 @@ void AUdemyUmbralCharacter_Base::Dissolve()
 		if (Boots->GetSkeletalMeshAsset() != nullptr)
 		{			
 			Boots->SetMaterial(0, ClothingDynamicMatIsnt);
-			StartWeaponDissolveTimeline(ClothingDynamicMatIsnt);			
+			StartWeaponDissolveTimeline(ClothingDynamicMatIsnt);	
 		}
 		
 	}

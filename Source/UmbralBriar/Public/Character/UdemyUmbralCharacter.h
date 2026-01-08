@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "NiagaraComponent.h"
 #include "Character/UdemyUmbralCharacter_Base.h"
 #include "Interaction/PlayerInterface.h"
 #include "UdemyUmbralCharacter.generated.h"
@@ -17,6 +18,7 @@ class UMBRALBRIAR_API AUdemyUmbralCharacter : public AUdemyUmbralCharacter_Base,
 
 public:
 	AUdemyUmbralCharacter();
+	virtual void BeginPlay() override;
 	
 	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -25,7 +27,7 @@ public:
 	virtual void OnRep_PlayerState() override;
 
 	/** Combat Interface*/
-	virtual int32 GetPlayerLevel_Implementation() override;	
+	virtual int32 GetPlayerLevel_Implementation() override;
 	/** End Combat Interface*/
 
 	/** Player Interface*/
@@ -38,10 +40,26 @@ public:
 	virtual void AddToAttributePoints_Implementation(int32 InAttributePoints) override;
 	virtual void AddToSpellPoints_Implementation(int32 InSpellPoints) override;
 	virtual void AddToPlayerLevel_Implementation(int32 InPlayerLevel) override;
+
+	virtual int32 GetSpellPoints_Implementation() const override;
+	virtual int32 GetAttributePoints_Implementation() const override;
+
+	virtual void ShowMagicCircle_Implementation(UMaterialInterface* DecalMaterial = nullptr) override;
+	virtual void HideMagicCircle_Implementation() override;
 	
 	/** End Player Interface*/
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UNiagaraComponent> LevelUpNiagaraComponent;
+
+	virtual void OnRep_Stunned() override;
+
 private:
 	virtual void InitAbilityActorInfo() override;
+	UFUNCTION(BlueprintCallable)
+	virtual void InitSpellActorInfo();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastLevelUpParticles();
 	
 };
