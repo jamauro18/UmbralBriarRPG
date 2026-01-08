@@ -211,9 +211,8 @@ void AUdemyUmbralCharacter_Base::MulticastHandleDeath_Implementation()
 
 void AUdemyUmbralCharacter_Base::StunTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
 {
-	if (bIsStunned) return;
-	bIsStunned = NewCount > 0;	
-	GetCharacterMovement()->MaxWalkSpeed = bIsStunned ? 100.f : BaseWalkSpeed;
+	bIsStunned = NewCount > 0;
+	//GetCharacterMovement()->MaxWalkSpeed = bIsStunned ? 0.f : BaseWalkSpeed;
 }
 
 void AUdemyUmbralCharacter_Base::OnRep_Stunned()

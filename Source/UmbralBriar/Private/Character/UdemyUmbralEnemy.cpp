@@ -110,9 +110,7 @@ void AUdemyUmbralEnemy::StunTagChanged(const FGameplayTag CallbackTag, int32 New
 
 void AUdemyUmbralEnemy::HitReactTagChanged(const FGameplayTag CallbackTag, int32 NewCount)
 {
-	if (bIsStunned) return;
 	bHitReacting = NewCount > 0;
-	
 	GetCharacterMovement()->MaxWalkSpeed = bHitReacting ? 100.f : BaseWalkSpeed;
 
 	if (UmbralAIController && UmbralAIController->GetBlackboardComponent())
